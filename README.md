@@ -19,6 +19,7 @@ This integration uses the [`pyneohub`](https://github.com/BrianHumlicek/NeoHub-H
 - **Bypass shown on icons**: a zone's sensor and its bypass switch change icon while the zone is bypassed
 - **Zone status** sensors (disabled by default), e.g. Open (bypassed). Zones whose sensor is shown as motion, occupancy, presence or vibration (including a user "Show as" override) use Clear/Detected instead of Closed/Open
 - **Switch** entities to bypass each zone (on = bypassed), confirmed by the panel. Zones NeoHub reports as smoke or gas get no switch, as 24-hour life-safety zones cannot be bypassed
+- **Bypasses cleared on disarm**: a DSC Neo panel restores bypassed zones when a partition is disarmed, but NeoHub does not currently report this, so the integration clears the bypass flags itself when a partition goes from armed (or arming, entry delay, triggered) to disarmed. This workaround can be removed once NeoHub sends the zone updates
 - Real-time push updates via WebSocket — no polling
 - Automatic reconnection with exponential backoff
 - HACS compatible
