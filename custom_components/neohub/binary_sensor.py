@@ -15,7 +15,12 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN, SIGNAL_CONNECTION_STATE, SIGNAL_STATE_UPDATED
+from .const import (
+    BYPASSED_ICON,
+    DOMAIN,
+    SIGNAL_CONNECTION_STATE,
+    SIGNAL_STATE_UPDATED,
+)
 from .coordinator import NeoHubCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -96,6 +101,14 @@ class DscZoneSensor(BinarySensorEntity):
             manufacturer="DSC",
             model="Neo",
         )
+
+    @property
+    def icon(self) -> str | None:
+        """Show a bypass icon while the zone is bypassed.
+
+        Otherwise return None so Home Assistant uses the device class icon.
+        """
+        return BYPASSED_ICON if self._bypassed else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

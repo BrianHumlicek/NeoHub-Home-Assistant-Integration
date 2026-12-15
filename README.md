@@ -15,6 +15,11 @@ This integration uses the [`pyneohub`](https://github.com/BrianHumlicek/NeoHub-H
 
 - **Alarm Control Panel** entities for each partition (arm away, arm home, arm night, disarm)
 - **Binary Sensor** entities for each zone (door, window, motion, smoke, etc.)
+- **Errors shown in the UI** when the panel rejects an arm, disarm or bypass (e.g. arming with an open zone)
+- **Bypass shown on icons**: a zone's sensor and its bypass switch change icon while the zone is bypassed
+- **Zone status** sensors (disabled by default), e.g. Open (bypassed). Zones whose sensor is shown as motion, occupancy, presence or vibration (including a user "Show as" override) use Clear/Detected instead of Closed/Open
+- **Switch** entities to bypass each zone (on = bypassed), confirmed by the panel. Zones NeoHub reports as smoke or gas get no switch, as 24-hour life-safety zones cannot be bypassed
+- **Bypasses cleared on disarm**: a DSC Neo panel restores bypassed zones when a partition is disarmed, but NeoHub does not currently report this, so the integration clears the bypass flags itself when a partition goes from armed (or arming, entry delay, triggered) to disarmed. This workaround can be removed once NeoHub sends the zone updates
 - Real-time push updates via WebSocket — no polling
 - Automatic reconnection with exponential backoff
 - HACS compatible
@@ -50,6 +55,8 @@ Copy the `custom_components/neohub` directory into your Home Assistant `config/c
 | Session   | Device                | `{session_id}`                                          |
 | Partition | Alarm Control Panel   | `{session_id}_partition_{partition_number}`              |
 | Zone      | Binary Sensor         | `{session_id}_zone_{zone_number}`                       |
+| Zone bypass | Switch              | `{session_id}_zone_{zone_number}_bypass`                |
+| Zone status | Sensor (enum, disabled by default) | `{session_id}_zone_{zone_number}_status`  |
 
 Zones are session-level entities that can be associated with one or more partitions. Each zone appears as a single binary sensor with its partition associations listed in the entity attributes.
 
@@ -133,7 +140,22 @@ Request the complete state of all sessions, partitions, and zones. Sent on initi
 }
 ```
 
-> `code` may be `null` if the panel does not require a code for the given action.
+#### `bypass_zone`
+
+```json
+{
+  "type": "bypass_zone",
+  "session_id": "abc123",
+  "partition_number": 1,
+  "zone_number": 5,
+  "bypass": true,
+  "code": "1234"
+}
+```
+
+`bypass` is `true` to bypass the zone and `false` to restore it. NeoHub confirms with a `zone_update` carrying the new `bypassed` value, or replies with an `error`.
+
+> `code` may be `null` if the panel does not require a code for the given action. When `code` is `null`, NeoHub uses its configured default access code. The integration sends a blank code as `null`.
 
 ### Server → Client Messages
 
@@ -207,7 +229,8 @@ Pushed whenever a zone's state changes.
   "type": "zone_update",
   "session_id": "abc123",
   "zone_number": 1,
-  "open": true
+  "open": true,
+  "bypassed": false
 }
 ```
 
