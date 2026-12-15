@@ -137,25 +137,25 @@ class DscAlarmPanel(AlarmControlPanelEntity):
         self.async_write_ha_state()
 
     async def async_alarm_arm_away(self, code: str | None = None) -> None:
-        """Send arm away command."""
-        await self._coordinator.client.arm_away(
-            self._session_id, self._partition_number, code
+        """Arm away and wait for the panel to accept it."""
+        await self._coordinator.async_arm(
+            self._session_id, self._partition_number, "away", code
         )
 
     async def async_alarm_arm_home(self, code: str | None = None) -> None:
-        """Send arm home (stay) command."""
-        await self._coordinator.client.arm_home(
-            self._session_id, self._partition_number, code
+        """Arm home (stay) and wait for the panel to accept it."""
+        await self._coordinator.async_arm(
+            self._session_id, self._partition_number, "home", code
         )
 
     async def async_alarm_arm_night(self, code: str | None = None) -> None:
-        """Send arm night command."""
-        await self._coordinator.client.arm_night(
-            self._session_id, self._partition_number, code
+        """Arm night and wait for the panel to accept it."""
+        await self._coordinator.async_arm(
+            self._session_id, self._partition_number, "night", code
         )
 
     async def async_alarm_disarm(self, code: str | None = None) -> None:
-        """Send disarm command."""
-        await self._coordinator.client.disarm(
+        """Disarm and wait for the panel to confirm."""
+        await self._coordinator.async_disarm(
             self._session_id, self._partition_number, code
         )

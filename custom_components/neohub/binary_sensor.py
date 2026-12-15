@@ -98,6 +98,14 @@ class DscZoneSensor(BinarySensorEntity):
         )
 
     @property
+    def icon(self) -> str | None:
+        """Show a bypass icon while the zone is bypassed.
+
+        Otherwise return None so Home Assistant uses the device class icon.
+        """
+        return "mdi:shield-off-outline" if self._bypassed else None
+
+    @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return extra state attributes."""
         return {

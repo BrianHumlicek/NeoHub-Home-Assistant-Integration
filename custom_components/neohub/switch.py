@@ -59,7 +59,6 @@ class DscZoneBypassSwitch(SwitchEntity):
     """
 
     _attr_has_entity_name = True
-    _attr_icon = "mdi:shield-off-outline"
 
     def __init__(
         self,
@@ -85,6 +84,11 @@ class DscZoneBypassSwitch(SwitchEntity):
             manufacturer="DSC",
             model="Neo",
         )
+
+    @property
+    def icon(self) -> str:
+        """Return a bypassed or armed-shield icon to match the state."""
+        return "mdi:shield-off" if self.is_on else "mdi:shield-check-outline"
 
     @property
     def available(self) -> bool:
