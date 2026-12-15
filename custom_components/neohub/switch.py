@@ -17,6 +17,10 @@ from .coordinator import NeoHubCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
+# 24-hour life-safety zones (fire, gas/CO) cannot be bypassed on a DSC Neo
+# panel, so no bypass switch is created for them.
+NON_BYPASSABLE_DEVICE_CLASSES = {"smoke", "gas"}
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -30,6 +34,8 @@ async def async_setup_entry(
     for session_id, session in coordinator.state.items():
         session_name = session.get("name", f"DSC Neo {session_id}")
         for zone in session.get("zones", []):
+            if zone.get("device_class") in NON_BYPASSABLE_DEVICE_CLASSES:
+                continue
             entities.append(
                 DscZoneBypassSwitch(
                     coordinator=coordinator,
