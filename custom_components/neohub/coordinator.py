@@ -21,6 +21,9 @@ COMMAND_CONFIRM_TIMEOUT = 10
 # Partition statuses that show an arm command was accepted.
 ARMING_OR_ARMED = {"arming", "armed_away", "armed_home", "armed_night"}
 
+# Statuses from which a disarm makes a DSC panel clear its zone bypasses.
+NOT_DISARMED = ARMING_OR_ARMED | {"pending", "triggered"}
+
 
 class NeoHubCoordinator:
     """Coordinator to manage NeoHub client and Home Assistant integration."""
@@ -45,6 +48,8 @@ class NeoHubCoordinator:
         self._unregister_callbacks: list[Callable[[], None]] = []
         self._state_event = asyncio.Event()
         self._command_lock = asyncio.Lock()
+        # Last known status per (session_id, partition_number).
+        self._partition_status: dict[tuple[str, int], str] = {}
 
     @property
     def client(self) -> NeoHubClient:
@@ -279,6 +284,8 @@ class NeoHubCoordinator:
                 pn = partition.get("partition_number")
                 if pn is None:
                     continue
+                if "status" in partition:
+                    self._partition_status[(session_id, pn)] = partition["status"]
                 async_dispatcher_send(
                     self.hass,
                     f"{SIGNAL_STATE_UPDATED}_partition_{session_id}_{pn}",
@@ -305,11 +312,51 @@ class NeoHubCoordinator:
         if session_id is None or partition_number is None:
             return
 
+        status = data.get("status")
+        previous = self._partition_status.get((session_id, partition_number))
+        if status is not None:
+            self._partition_status[(session_id, partition_number)] = status
+
         async_dispatcher_send(
             self.hass,
             f"{SIGNAL_STATE_UPDATED}_partition_{session_id}_{partition_number}",
             data,
         )
+
+        if status == "disarmed" and previous in NOT_DISARMED:
+            self._clear_bypasses_after_disarm(session_id, partition_number)
+
+    def _clear_bypasses_after_disarm(
+        self, session_id: str, partition_number: int
+    ) -> None:
+        """Clear bypass flags for a partition's zones after a disarm.
+
+        Workaround: a DSC Neo panel restores every bypassed zone when the
+        partition is disarmed, but NeoHub does not currently report that,
+        so its bypassed flags go stale. Mirror the panel here until NeoHub
+        sends the zone updates itself.
+        """
+        session = self._client.state.get(session_id, {})
+        for zone in session.get("zones", []):
+            if not zone.get("bypassed"):
+                continue
+            if partition_number not in zone.get("partitions", []):
+                continue
+            zone["bypassed"] = False
+            _LOGGER.debug(
+                "Zone %s bypass cleared after disarm of partition %s",
+                zone.get("zone_number"),
+                partition_number,
+            )
+            async_dispatcher_send(
+                self.hass,
+                f"{SIGNAL_STATE_UPDATED}_zone_{session_id}_{zone['zone_number']}",
+                {
+                    "session_id": session_id,
+                    "zone_number": zone["zone_number"],
+                    "bypassed": False,
+                },
+            )
 
     def _handle_zone_update(self, data: dict[str, Any]) -> None:
         """Handle zone_update message from client."""
