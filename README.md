@@ -17,7 +17,7 @@ This integration uses the [`pyneohub`](https://github.com/BrianHumlicek/NeoHub-H
 - **Binary Sensor** entities for each zone (door, window, motion, smoke, etc.)
 - **Errors shown in the UI** when the panel rejects an arm, disarm or bypass (e.g. arming with an open zone)
 - **Bypass shown on icons**: a zone's sensor and its bypass switch change icon while the zone is bypassed
-- **Zone status** sensors (disabled by default): Closed, Open, Closed (bypassed) or Open (bypassed) — enable the ones you want on a dashboard
+- **Zone status** sensors (disabled by default), e.g. Open (bypassed). Zones whose sensor is shown as motion, occupancy, presence or vibration (including a user "Show as" override) use Clear/Detected instead of Closed/Open
 - **Switch** entities to bypass each zone (on = bypassed), confirmed by the panel. Zones NeoHub reports as smoke or gas get no switch, as 24-hour life-safety zones cannot be bypassed
 - Real-time push updates via WebSocket — no polling
 - Automatic reconnection with exponential backoff

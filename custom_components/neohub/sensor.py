@@ -8,6 +8,7 @@ from typing import Any
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -22,7 +23,19 @@ from .coordinator import NeoHubCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
-ZONE_STATUS_OPTIONS = ["closed", "open", "closed_bypassed", "open_bypassed"]
+ZONE_STATUS_OPTIONS = [
+    "closed",
+    "open",
+    "closed_bypassed",
+    "open_bypassed",
+    "clear",
+    "detected",
+    "clear_bypassed",
+    "detected_bypassed",
+]
+
+# Zone sensor device classes worded as Clear/Detected rather than Closed/Open.
+DETECTION_DEVICE_CLASSES = {"motion", "occupancy", "presence", "vibration"}
 
 
 async def async_setup_entry(
@@ -53,9 +66,12 @@ async def async_setup_entry(
 
 
 class DscZoneStatusSensor(SensorEntity):
-    """Combined zone status: Closed, Open, Closed (bypassed), Open (bypassed).
+    """Combined zone status, e.g. Open (bypassed) or Detected (bypassed).
 
-    Disabled by default; enable the ones you want to show on a dashboard.
+    Motion-type zones use Clear/Detected and other zones Closed/Open. The
+    zone type is taken from the zone's binary sensor, including any
+    "Show as" device class the user set on it, because NeoHub does not
+    report zone types. Disabled by default.
     """
 
     _attr_has_entity_name = True
@@ -89,10 +105,28 @@ class DscZoneStatusSensor(SensorEntity):
             model="Neo",
         )
 
+    def _zone_device_class(self) -> str | None:
+        """Return the effective device class of this zone's binary sensor."""
+        if self.hass is None:
+            return None
+        registry = er.async_get(self.hass)
+        entity_id = registry.async_get_entity_id(
+            "binary_sensor", DOMAIN, f"{self._session_id}_zone_{self._zone_number}"
+        )
+        if entity_id is None:
+            return None
+        entry = registry.async_get(entity_id)
+        if entry is None:
+            return None
+        return entry.device_class or entry.original_device_class
+
     @property
     def native_value(self) -> str:
         """Return the combined zone status."""
-        base = "open" if self._open else "closed"
+        if self._zone_device_class() in DETECTION_DEVICE_CLASSES:
+            base = "detected" if self._open else "clear"
+        else:
+            base = "open" if self._open else "closed"
         return f"{base}_bypassed" if self._bypassed else base
 
     @property
@@ -132,6 +166,23 @@ class DscZoneStatusSensor(SensorEntity):
                 self._handle_connection_state,
             )
         )
+        # Re-word the state when the user changes the zone's "Show as".
+        self.async_on_remove(
+            self.hass.bus.async_listen(
+                er.EVENT_ENTITY_REGISTRY_UPDATED,
+                self._handle_registry_update,
+            )
+        )
+
+    @callback
+    def _handle_registry_update(self, event: Any) -> None:
+        """Refresh when the zone's binary sensor registry entry changes."""
+        registry = er.async_get(self.hass)
+        entry = registry.async_get(event.data.get("entity_id", ""))
+        if entry is not None and entry.unique_id == (
+            f"{self._session_id}_zone_{self._zone_number}"
+        ):
+            self.async_write_ha_state()
 
     @callback
     def _handle_update(self, data: dict[str, Any]) -> None:
