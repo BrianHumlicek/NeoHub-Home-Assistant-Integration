@@ -15,7 +15,7 @@ This integration uses the [`pyneohub`](https://github.com/BrianHumlicek/NeoHub-H
 
 - **Alarm Control Panel** entities for each partition (arm away, arm home, arm night, disarm)
 - **Binary Sensor** entities for each zone (door, window, motion, smoke, etc.)
-- **Switch** entities to bypass each zone (on = bypassed), confirmed by the panel. Smoke and gas zones get no switch, as 24-hour life-safety zones cannot be bypassed
+- **Switch** entities to bypass each zone (on = bypassed), confirmed by the panel. Zones NeoHub reports as smoke or gas get no switch, as 24-hour life-safety zones cannot be bypassed
 - Real-time push updates via WebSocket — no polling
 - Automatic reconnection with exponential backoff
 - HACS compatible
