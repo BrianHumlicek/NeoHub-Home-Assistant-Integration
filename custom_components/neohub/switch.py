@@ -12,7 +12,12 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN, SIGNAL_CONNECTION_STATE, SIGNAL_STATE_UPDATED
+from .const import (
+    BYPASSED_ICON,
+    DOMAIN,
+    SIGNAL_CONNECTION_STATE,
+    SIGNAL_STATE_UPDATED,
+)
 from .coordinator import NeoHubCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -88,7 +93,7 @@ class DscZoneBypassSwitch(SwitchEntity):
     @property
     def icon(self) -> str:
         """Return a bypassed or armed-shield icon to match the state."""
-        return "mdi:shield-off" if self.is_on else "mdi:shield-check-outline"
+        return BYPASSED_ICON if self.is_on else "mdi:shield-check-outline"
 
     @property
     def available(self) -> bool:

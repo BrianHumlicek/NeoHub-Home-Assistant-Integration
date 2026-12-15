@@ -17,6 +17,7 @@ This integration uses the [`pyneohub`](https://github.com/BrianHumlicek/NeoHub-H
 - **Binary Sensor** entities for each zone (door, window, motion, smoke, etc.)
 - **Errors shown in the UI** when the panel rejects an arm, disarm or bypass (e.g. arming with an open zone)
 - **Bypass shown on icons**: a zone's sensor and its bypass switch change icon while the zone is bypassed
+- **Zone status** sensors (disabled by default): Closed, Open, Closed (bypassed) or Open (bypassed) — enable the ones you want on a dashboard
 - **Switch** entities to bypass each zone (on = bypassed), confirmed by the panel. Zones NeoHub reports as smoke or gas get no switch, as 24-hour life-safety zones cannot be bypassed
 - Real-time push updates via WebSocket — no polling
 - Automatic reconnection with exponential backoff
@@ -54,6 +55,7 @@ Copy the `custom_components/neohub` directory into your Home Assistant `config/c
 | Partition | Alarm Control Panel   | `{session_id}_partition_{partition_number}`              |
 | Zone      | Binary Sensor         | `{session_id}_zone_{zone_number}`                       |
 | Zone bypass | Switch              | `{session_id}_zone_{zone_number}_bypass`                |
+| Zone status | Sensor (enum, disabled by default) | `{session_id}_zone_{zone_number}_status`  |
 
 Zones are session-level entities that can be associated with one or more partitions. Each zone appears as a single binary sensor with its partition associations listed in the entity attributes.
 

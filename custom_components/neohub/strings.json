@@ -22,5 +22,17 @@
     "abort": {
       "already_configured": "This NeoHub is already configured."
     }
+  },
+  "entity": {
+    "sensor": {
+      "zone_status": {
+        "state": {
+          "closed": "Closed",
+          "open": "Open",
+          "closed_bypassed": "Closed (bypassed)",
+          "open_bypassed": "Open (bypassed)"
+        }
+      }
+    }
   }
 }
