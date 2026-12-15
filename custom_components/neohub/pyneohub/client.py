@@ -16,6 +16,19 @@ RECONNECT_INTERVAL = 10
 MAX_RECONNECT_INTERVAL = 300
 
 
+def _normalize_code(code: str | None) -> str | None:
+    """Return None for a missing or blank code.
+
+    Home Assistant can pass an empty string when no code is entered.
+    NeoHub only falls back to its configured default access code when the
+    code is null, so a blank string must be sent as None.
+    """
+    if code is None:
+        return None
+    code = code.strip()
+    return code or None
+
+
 class NeoHubError(Exception):
     """Base exception for NeoHub client."""
 
@@ -395,7 +408,7 @@ class NeoHubClient:
                 "type": "arm_away",
                 "session_id": session_id,
                 "partition_number": partition_number,
-                "code": code,
+                "code": _normalize_code(code),
             }
         )
 
@@ -408,7 +421,7 @@ class NeoHubClient:
                 "type": "arm_home",
                 "session_id": session_id,
                 "partition_number": partition_number,
-                "code": code,
+                "code": _normalize_code(code),
             }
         )
 
@@ -421,7 +434,7 @@ class NeoHubClient:
                 "type": "arm_night",
                 "session_id": session_id,
                 "partition_number": partition_number,
-                "code": code,
+                "code": _normalize_code(code),
             }
         )
 
@@ -434,6 +447,35 @@ class NeoHubClient:
                 "type": "disarm",
                 "session_id": session_id,
                 "partition_number": partition_number,
-                "code": code,
+                "code": _normalize_code(code),
+            }
+        )
+
+    async def bypass_zone(
+        self,
+        session_id: str,
+        partition_number: int,
+        zone_number: int,
+        bypass: bool,
+        code: str | None = None,
+    ) -> None:
+        """Send a bypass_zone command.
+
+        Args:
+            session_id: Panel session ID
+            partition_number: Partition the zone belongs to
+            zone_number: Zone to bypass or unbypass
+            bypass: True to bypass the zone, False to restore it
+            code: Optional access code; when None, NeoHub uses its
+                configured default access code
+        """
+        await self._send(
+            {
+                "type": "bypass_zone",
+                "session_id": session_id,
+                "partition_number": partition_number,
+                "zone_number": zone_number,
+                "bypass": bypass,
+                "code": _normalize_code(code),
             }
         )

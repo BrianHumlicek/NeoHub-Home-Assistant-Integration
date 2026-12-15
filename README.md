@@ -15,6 +15,7 @@ This integration uses the [`pyneohub`](https://github.com/BrianHumlicek/NeoHub-H
 
 - **Alarm Control Panel** entities for each partition (arm away, arm home, arm night, disarm)
 - **Binary Sensor** entities for each zone (door, window, motion, smoke, etc.)
+- **Switch** entities to bypass each zone (on = bypassed), confirmed by the panel
 - Real-time push updates via WebSocket — no polling
 - Automatic reconnection with exponential backoff
 - HACS compatible
@@ -50,6 +51,7 @@ Copy the `custom_components/neohub` directory into your Home Assistant `config/c
 | Session   | Device                | `{session_id}`                                          |
 | Partition | Alarm Control Panel   | `{session_id}_partition_{partition_number}`              |
 | Zone      | Binary Sensor         | `{session_id}_zone_{zone_number}`                       |
+| Zone bypass | Switch              | `{session_id}_zone_{zone_number}_bypass`                |
 
 Zones are session-level entities that can be associated with one or more partitions. Each zone appears as a single binary sensor with its partition associations listed in the entity attributes.
 
@@ -133,7 +135,22 @@ Request the complete state of all sessions, partitions, and zones. Sent on initi
 }
 ```
 
-> `code` may be `null` if the panel does not require a code for the given action.
+#### `bypass_zone`
+
+```json
+{
+  "type": "bypass_zone",
+  "session_id": "abc123",
+  "partition_number": 1,
+  "zone_number": 5,
+  "bypass": true,
+  "code": "1234"
+}
+```
+
+`bypass` is `true` to bypass the zone and `false` to restore it. NeoHub confirms with a `zone_update` carrying the new `bypassed` value, or replies with an `error`.
+
+> `code` may be `null` if the panel does not require a code for the given action. When `code` is `null`, NeoHub uses its configured default access code. The integration sends a blank code as `null`.
 
 ### Server → Client Messages
 
@@ -207,7 +224,8 @@ Pushed whenever a zone's state changes.
   "type": "zone_update",
   "session_id": "abc123",
   "zone_number": 1,
-  "open": true
+  "open": true,
+  "bypassed": false
 }
 ```
 

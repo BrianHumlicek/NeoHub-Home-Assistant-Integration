@@ -8,12 +8,15 @@ from collections.abc import Callable
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import SIGNAL_CONNECTION_STATE, SIGNAL_STATE_UPDATED
 from .pyneohub import NeoHubClient, NeoHubConnectionError
 
 _LOGGER = logging.getLogger(__name__)
+
+BYPASS_CONFIRM_TIMEOUT = 10
 
 
 class NeoHubCoordinator:
@@ -38,6 +41,7 @@ class NeoHubCoordinator:
 
         self._unregister_callbacks: list[Callable[[], None]] = []
         self._state_event = asyncio.Event()
+        self._bypass_lock = asyncio.Lock()
 
     @property
     def client(self) -> NeoHubClient:
@@ -81,6 +85,66 @@ class NeoHubCoordinator:
             return True
         except asyncio.TimeoutError:
             return False
+
+    async def async_bypass_zone(
+        self,
+        session_id: str,
+        partition_number: int,
+        zone_number: int,
+        bypass: bool,
+        code: str | None = None,
+    ) -> None:
+        """Bypass or restore a zone and wait for the panel to confirm.
+
+        NeoHub confirms a bypass with a zone_update carrying the new
+        bypassed state, and reports failures with an error message.
+        Error messages carry no request ID, so bypass commands are sent
+        one at a time and any error inside the wait is taken as this
+        command's failure.
+
+        Raises:
+            HomeAssistantError: if NeoHub reports an error, the panel does
+                not confirm in time, or NeoHub is not connected.
+        """
+        if not self.connected:
+            raise HomeAssistantError("NeoHub is not connected")
+
+        async with self._bypass_lock:
+            loop = asyncio.get_running_loop()
+            result: asyncio.Future[None] = loop.create_future()
+
+            def _on_zone_update(data: dict[str, Any]) -> None:
+                if (
+                    data.get("session_id") == session_id
+                    and data.get("zone_number") == zone_number
+                    and data.get("bypassed") == bypass
+                    and not result.done()
+                ):
+                    result.set_result(None)
+
+            def _on_error(message: str) -> None:
+                if not result.done():
+                    result.set_exception(
+                        HomeAssistantError(f"NeoHub rejected bypass: {message}")
+                    )
+
+            unregister_zone = self._client.register_zone_update_callback(
+                _on_zone_update
+            )
+            unregister_error = self._client.register_error_callback(_on_error)
+            try:
+                await self._client.bypass_zone(
+                    session_id, partition_number, zone_number, bypass, code
+                )
+                await asyncio.wait_for(result, BYPASS_CONFIRM_TIMEOUT)
+            except asyncio.TimeoutError as err:
+                raise HomeAssistantError(
+                    f"Panel did not confirm {'bypass' if bypass else 'unbypass'} "
+                    f"of zone {zone_number} within {BYPASS_CONFIRM_TIMEOUT}s"
+                ) from err
+            finally:
+                unregister_zone()
+                unregister_error()
 
     async def async_shutdown(self) -> None:
         """Shut down the coordinator."""
