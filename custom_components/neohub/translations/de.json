@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit NeoHub verbinden",
+        "description": "Richte die Verbindung zu NeoHub ein, um DSC Neo-Alarmzentralen einzubinden.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "ssl": "SSL verwenden",
+          "access_token": "Zugriffstoken"
+        }
+      },
+      "hassio_confirm": {
+        "title": "NeoHub gefunden",
+        "description": "Das NeoHub-Add-on wurde unter {host}:{port} gefunden. Möchtest du es einrichten?"
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zu NeoHub fehlgeschlagen. Prüfe Host und Port."
+    },
+    "abort": {
+      "already_configured": "Dieser NeoHub ist bereits eingerichtet."
+    }
+  }
+}
